@@ -12,6 +12,11 @@ import Tech from '../components/Tech'
 import ForgotPassword from './pages/Forgot-password'
 import Society_form from '../components/society_form'
 import Page from '../src/pages/page'
+import MongoDBTopicsDemo from '../components/MongoDBTopicsDemo'
+import UpcomingEvents from './pages/UpcomingEvents'
+import Members from './pages/Members'
+import Resources from './pages/Resources'
+import Settings from './pages/Settings'
 const App = () => {
   const {IsLogin } = useAppContext();
   // console.log(IsLogin)
@@ -25,6 +30,11 @@ const App = () => {
         <Route path="/tech" element={<Tech/>}></Route>
         <Route path="/create_society" element={<Society_form/>}></Route>
         <Route path= "/page" element = {<Page/>}></Route>
+        <Route path="/mongodb-demo" element={<MongoDBTopicsDemo/>}></Route>
+        <Route path="/upcoming-events" element={<UpcomingEvents/>}></Route>
+        <Route path="/members" element={<Members/>}></Route>
+        <Route path="/resources" element={<Resources/>}></Route>
+        <Route path="/settings" element={<Settings/>}></Route>
       </Routes>
     </div>
 )}

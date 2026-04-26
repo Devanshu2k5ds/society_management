@@ -3,7 +3,7 @@ export const AppContext = createContext();
 export const AppContextProvider = ({children}) =>{
     const [Count , setCount] = useState(0);
     const [IsLogin , setIsLogin] = useState(() => {
-        // Initialize from localStorage or default to false
+        // Initialize from localStorage or default to false 
         const saved = localStorage.getItem('isLoggedIn');
         return saved === 'true' || false;
     });

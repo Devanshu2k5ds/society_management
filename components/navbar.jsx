@@ -9,7 +9,7 @@ const Navbar = () => {
       <div>
         <h1 className='text-2xl font-bold text-blue-600 hover:cursor-pointer' onClick={()=>navigate("/home")}>SocietyHub</h1>
       </div>
-      <div className='flex gap-8'>
+      <div className='flex gap-6'>
         <NavLink 
           to='/home' 
           className={({ isActive }) => 
@@ -30,7 +30,7 @@ const Navbar = () => {
         </NavLink>
         
         <NavLink 
-          to='/about' 
+          to='/page' 
           className={({ isActive }) => 
             `relative group text-gray-700 hover:text-blue-600 transition-colors
              ${isActive ? 'text-blue-600' : ''}`
@@ -38,7 +38,7 @@ const Navbar = () => {
         >
           {({ isActive }) => (
             <>
-              About
+              Overview
               <span className={`
                 absolute left-0 bottom-0 h-0.5 bg-blue-600 
                 transition-all duration-300
@@ -49,7 +49,7 @@ const Navbar = () => {
         </NavLink>
 
         <NavLink 
-          to='/contact' 
+          to='/upcoming-events' 
           className={({ isActive }) => 
             `relative group text-gray-700 hover:text-blue-600 transition-colors
              ${isActive ? 'text-blue-600' : ''}`
@@ -57,7 +57,64 @@ const Navbar = () => {
         >
           {({ isActive }) => (
             <>
-              Contact
+              Upcoming Events
+              <span className={`
+                absolute left-0 bottom-0 h-0.5 bg-blue-600 
+                transition-all duration-300
+                ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}
+              `}></span>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink 
+          to='/members' 
+          className={({ isActive }) => 
+            `relative group text-gray-700 hover:text-blue-600 transition-colors
+             ${isActive ? 'text-blue-600' : ''}`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              Members
+              <span className={`
+                absolute left-0 bottom-0 h-0.5 bg-blue-600 
+                transition-all duration-300
+                ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}
+              `}></span>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink 
+          to='/resources' 
+          className={({ isActive }) => 
+            `relative group text-gray-700 hover:text-blue-600 transition-colors
+             ${isActive ? 'text-blue-600' : ''}`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              Resources
+              <span className={`
+                absolute left-0 bottom-0 h-0.5 bg-blue-600 
+                transition-all duration-300
+                ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}
+              `}></span>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink 
+          to='/settings' 
+          className={({ isActive }) => 
+            `relative group text-gray-700 hover:text-blue-600 transition-colors
+             ${isActive ? 'text-blue-600' : ''}`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              Settings
               <span className={`
                 absolute left-0 bottom-0 h-0.5 bg-blue-600 
                 transition-all duration-300

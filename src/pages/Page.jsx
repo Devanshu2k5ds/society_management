@@ -1,64 +1,80 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import backgroundImage from '../assets/Background.jpg'
 import tech from '../assets/tech.png'
 import { useLocation } from 'react-router-dom'
+import axios from 'axios'
+import AddEvent from '../../components/AddEvent'
+import EventDetailsModal from '../../components/EventDetailsModal'
 
 const Page = () => {
   const location = useLocation()
   const societyFromForm = location.state?.society
   const eventsFromForm = location.state?.events
 
-  const defaultEvents = [
-    {
-      id: 1,
-      title: 'Annual Conference',
-      date: 'Sat, 24 Aug  10:00 AM',
-      duration: 'All day',
-      location: 'Main auditorium',
-      attendees: '96 registrations',
-      committees: '3 committees',
-      description: 'Join us for a day of knowledge sharing and networking.',
-      tag: 'Flagship'
-    },
-    {
-      id: 2,
-      title: 'Executive Board',
-      date: 'Thu, 05 Sep  5:30 PM',
-      duration: '2 hours',
-      location: 'Room B204',
-      attendees: '48 members',
-      committees: '5 discussions',
-      description: 'Quarterly leadership review on collaboration and innovation.',
-      tag: 'Leadership'
-    },
-    {
-      id: 3,
-      title: 'Society Overview',
-      date: 'Mon, 16 Sep  4:00 PM',
-      duration: '90 minutes',
-      location: 'Innovation lab',
-      attendees: '210 sign-ups',
-      committees: '7 panel events',
-      description: 'Kickoff session for workshops and learning opportunities this semester.',
-      tag: 'Open to all'
-    },
-    {
-      id: 4,
-      title: 'Executive Meetup',
-      date: 'Fri, 27 Sep  6:00 PM',
-      duration: '3 hours',
-      location: 'Board room',
-      attendees: '18 board',
-      committees: '1 keynote',
-      description: 'Strategic leadership meetup to align on our mission and goals.',
-      tag: 'Invite only'
-    }
-  ]
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [filter, setFilter] = useState('All events')
+  const [eventTypeFilter, setEventTypeFilter] = useState('all')
+  const [searchTerm, setSearchTerm] = useState('')
+  const [availableTags, setAvailableTags] = useState(['All events'])
+  const [pagination, setPagination] = useState(null)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [selectedEvent, setSelectedEvent] = useState(null)
+  const [showEventModal, setShowEventModal] = useState(false)
 
-  const events =
-    eventsFromForm && eventsFromForm.length > 0
-      ? eventsFromForm.map((event, index) => ({
-          id: event.id || index + 1,
+  // Fetch available tags on component mount
+  useEffect(() => {
+    const fetchTags = async () => {
+      try {
+        const response = await axios.get('http://localhost:3000/events/tags')
+        if (response.data.success) {
+          setAvailableTags(response.data.tags)
+        }
+      } catch (err) {
+        console.error('Error fetching tags:', err)
+      }
+    }
+    fetchTags()
+  }, [])
+
+  const fetchEvents = async () => {
+    try {
+      setLoading(true)
+      const params = {
+        page: currentPage,
+        limit: 10,
+        sortBy: 'index',
+        sortOrder: 'asc'
+      }
+      
+      if (filter !== 'All events') {
+        params.tag = filter
+      }
+      
+      if (eventTypeFilter && eventTypeFilter !== 'all') {
+        params.eventType = eventTypeFilter
+      }
+      
+      if (searchTerm.trim()) {
+        params.search = searchTerm.trim()
+      }
+
+      const response = await axios.get('http://localhost:3000/events', { params })
+      
+      if (response.data.success) {
+        setEvents(response.data.events)
+        setPagination(response.data.pagination)
+        setError(null)
+      }
+    } catch (err) {
+      console.error('Error fetching events:', err)
+      setError('Failed to load events')
+      
+      // Fallback to form events if available
+      if (eventsFromForm && eventsFromForm.length > 0) {
+        const fallbackEvents = eventsFromForm.map((event, index) => ({
+          _id: `fallback-${index}`,
           title: event.name || `Event ${index + 1}`,
           date: '',
           duration: '',
@@ -66,9 +82,51 @@ const Page = () => {
           attendees: '',
           committees: '',
           description: event.description || '',
-          tag: ''
+          tag: 'Open to all'
         }))
-      : defaultEvents
+        setEvents(fallbackEvents)
+      }
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Fetch events whenever filter, search, or page changes
+  useEffect(() => {
+    fetchEvents()
+  }, [filter, eventTypeFilter, searchTerm, currentPage, eventsFromForm])
+
+  // Refresh events when a new event is added
+  const handleEventAdded = (newEvent) => {
+    fetchEvents()
+  }
+
+  // Handle viewing event details
+  const handleViewDetails = (event) => {
+    setSelectedEvent(event)
+    setShowEventModal(true)
+  }
+
+  // Handle event updates
+  const handleEventUpdated = (updatedEvent) => {
+    if (updatedEvent === null) {
+      // Event was deleted
+      fetchEvents()
+    } else {
+      // Event was updated
+      setEvents(prevEvents => 
+        prevEvents.map(event => 
+          event._id === updatedEvent._id ? updatedEvent : event
+        )
+      )
+    }
+  }
+
+  // Close modal
+  const handleCloseModal = () => {
+    setShowEventModal(false)
+    setSelectedEvent(null)
+  }
 
   return (
     <div className="min-h-screen bg-slate-100 flex justify-center py-8 px-4">
@@ -177,68 +235,202 @@ const Page = () => {
           </aside>
 
           <main className="flex-1 p-5 sm:p-8">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-              <h2 className="text-xl sm:text-2xl font-semibold text-slate-900">Upcoming events</h2>
-              <button className="inline-flex items-center gap-2 self-start rounded-full border border-slate-200 bg-white px-4 py-2 text-[11px] sm:text-xs md:text-sm text-slate-700 shadow-sm">
-                <span className="text-slate-500">Filter by</span>
-                <span className="font-medium">All events</span>
-                <span className="text-xs"> </span>
-              </button>
+            <div className="space-y-4 mb-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <h2 className="text-xl sm:text-2xl font-semibold text-slate-900">Upcoming events</h2>
+                <div className="flex gap-2">
+                  <select 
+                    value={eventTypeFilter}
+                    onChange={(e) => {
+                      setEventTypeFilter(e.target.value)
+                      setCurrentPage(1)
+                    }}
+                    className="inline-flex items-center gap-2 self-start rounded-full border border-slate-200 bg-white px-4 py-2 text-[11px] sm:text-xs md:text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  >
+                    <option value="all">All Types</option>
+                    <option value="cultural">🎭 Cultural</option>
+                    <option value="technical">💻 Technical</option>
+                    <option value="sports">⚽ Sports</option>
+                    <option value="academic">📚 Academic</option>
+                    <option value="workshop">🛠️ Workshop</option>
+                    <option value="general">📅 General</option>
+                  </select>
+                  <select 
+                    value={filter}
+                    onChange={(e) => {
+                      setFilter(e.target.value)
+                      setCurrentPage(1)
+                    }}
+                    className="inline-flex items-center gap-2 self-start rounded-full border border-slate-200 bg-white px-4 py-2 text-[11px] sm:text-xs md:text-sm text-slate-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  >
+                    {availableTags.map((tag) => (
+                      <option key={tag} value={tag}>
+                        {tag}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-3">
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value)
+                      setCurrentPage(1)
+                    }}
+                    placeholder="Search events by title, description, location, or type..."
+                    className="w-full rounded-lg border border-slate-300 px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                  />
+                </div>
+                <button
+                  onClick={() => {
+                    setSearchTerm('')
+                    setCurrentPage(1)
+                  }}
+                  className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm text-slate-700 hover:bg-slate-50 transition-colors"
+                >
+                  Clear Search
+                </button>
+              </div>
             </div>
+
+            <AddEvent onEventAdded={handleEventAdded} societyId={societyFromForm?.id} />
 
             <div className="space-y-4">
-              {events.map((event) => (
-                <div
-                  key={event.id}
-                  className="rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition-colors shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-6"
-                >
-                  <div className="flex gap-4 sm:gap-5 flex-1">
-                    <div className="hidden sm:block w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-200 flex-shrink-0">
-                      <img
-                        src={tech}
-                        alt={event.title}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div className="space-y-2 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm sm:text-base md:text-lg font-semibold text-slate-900">
-                          {event.title}
-                        </h3>
-                        {event.tag && (
-                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-medium text-emerald-700">
-                            {event.tag}
-                          </span>
-                        )}
-                      </div>
-                      <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] sm:text-xs md:text-sm text-slate-600">
-                        <span>{event.date}</span>
-                        <span> {event.duration}</span>
-                        <span> {event.location}</span>
-                      </div>
-                      <p className="text-[11px] sm:text-xs md:text-sm text-slate-600">
-                        {event.description}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex sm:flex-col justify-between items-start sm:items-end gap-3 text-[11px] sm:text-xs md:text-sm text-slate-600">
-                    <div className="space-y-1 sm:text-right">
-                      <p>{event.attendees}</p>
-                      <p>{event.committees}</p>
-                    </div>
-                    <button className="rounded-full bg-slate-900 text-white px-3 py-1.5 text-[11px] sm:text-xs md:text-sm">
-                      View details
-                    </button>
-                  </div>
+              {loading ? (
+                <div className="flex justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-slate-900"></div>
                 </div>
-              ))}
+              ) : error ? (
+                <div className="text-center py-8">
+                  <p className="text-red-600 mb-2">{error}</p>
+                  <button 
+                    onClick={() => window.location.reload()}
+                    className="text-blue-600 hover:underline"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : events.length === 0 ? (
+                <div className="text-center py-8">
+                  <p className="text-slate-600">
+                    {searchTerm ? `No events found for "${searchTerm}"` : 'No events found'}
+                  </p>
+                  {searchTerm && (
+                    <button 
+                      onClick={() => setSearchTerm('')}
+                      className="mt-2 text-blue-600 hover:underline text-sm"
+                    >
+                      Clear search to see all events
+                    </button>
+                  )}
+                </div>
+              ) : (
+                events.map((event) => (
+                  <div
+                    key={event._id || event.id}
+                    className="rounded-2xl border border-slate-100 bg-slate-50/60 hover:bg-slate-50 transition-colors shadow-sm p-5 sm:p-6 flex flex-col sm:flex-row gap-4 sm:gap-6"
+                  >
+                    <div className="flex gap-4 sm:gap-5 flex-1">
+                      <div className="hidden sm:block w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden bg-slate-200 flex-shrink-0">
+                        <img
+                          src={tech}
+                          alt={event.title}
+                          className="w-full h-full object-cover"
+                        />
+                      </div>
+                      <div className="space-y-2 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h3 className="text-sm sm:text-base md:text-lg font-semibold text-slate-900">
+                            {event.title}
+                          </h3>
+                          {event.eventType && (
+                            <span className={`rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-medium ${
+                              event.eventType === 'cultural' ? 'bg-purple-50 text-purple-700' :
+                              event.eventType === 'technical' ? 'bg-blue-50 text-blue-700' :
+                              event.eventType === 'sports' ? 'bg-green-50 text-green-700' :
+                              event.eventType === 'academic' ? 'bg-yellow-50 text-yellow-700' :
+                              event.eventType === 'workshop' ? 'bg-orange-50 text-orange-700' :
+                              'bg-gray-50 text-gray-700'
+                            }`}>
+                              {event.eventType === 'cultural' ? '🎭 Cultural' :
+                               event.eventType === 'technical' ? '💻 Technical' :
+                               event.eventType === 'sports' ? '⚽ Sports' :
+                               event.eventType === 'academic' ? '📚 Academic' :
+                               event.eventType === 'workshop' ? '🛠️ Workshop' :
+                               '📅 General'}
+                            </span>
+                          )}
+                          {event.tag && (
+                            <span className={`rounded-full px-2.5 py-0.5 text-[10px] sm:text-[11px] font-medium ${
+                              event.tag === 'Flagship' ? 'bg-purple-50 text-purple-700' :
+                              event.tag === 'Leadership' ? 'bg-blue-50 text-blue-700' :
+                              event.tag === 'Invite only' ? 'bg-red-50 text-red-700' :
+                              'bg-emerald-50 text-emerald-700'
+                            }`}>
+                              {event.tag}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] sm:text-xs md:text-sm text-slate-600">
+                          <span>{event.date}</span>
+                          <span>{event.duration}</span>
+                          <span>{event.location}</span>
+                        </div>
+                        <p className="text-[11px] sm:text-xs md:text-sm text-slate-600">
+                          {event.description}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex sm:flex-col justify-between items-start sm:items-end gap-3 text-[11px] sm:text-xs md:text-sm text-slate-600">
+                      <div className="space-y-1 sm:text-right">
+                        <p>{event.attendees}</p>
+                        <p>{event.committees}</p>
+                      </div>
+                      <button 
+                        onClick={() => handleViewDetails(event)}
+                        className="rounded-full bg-slate-900 text-white px-3 py-1.5 text-[11px] sm:text-xs md:text-sm hover:bg-slate-800 transition-colors"
+                      >
+                        View details
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
             </div>
 
-            <div className="mt-6 flex justify-center">
-              <button className="rounded-full border border-slate-300 bg-white px-5 py-2 text-[11px] sm:text-xs md:text-sm text-slate-700 shadow-sm">
-                View more events
-              </button>
-            </div>
+            {pagination && pagination.totalPages > 1 && (
+              <div className="mt-6 flex justify-center items-center gap-2">
+                <button
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                  disabled={!pagination.hasPrev}
+                  className={`rounded-full border px-4 py-2 text-[11px] sm:text-xs md:text-sm transition-colors ${
+                    pagination.hasPrev 
+                      ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm' 
+                      : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  Previous
+                </button>
+                <span className="text-[11px] sm:text-xs md:text-sm text-slate-600 px-3">
+                  Page {pagination.currentPage} of {pagination.totalPages}
+                </span>
+                <button
+                  onClick={() => setCurrentPage(prev => Math.min(pagination.totalPages, prev + 1))}
+                  disabled={!pagination.hasNext}
+                  className={`rounded-full border px-4 py-2 text-[11px] sm:text-xs md:text-sm transition-colors ${
+                    pagination.hasNext 
+                      ? 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 shadow-sm' 
+                      : 'border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed'
+                  }`}
+                >
+                  Next
+                </button>
+              </div>
+            )}
 
             {societyFromForm && (
               <div className="mt-10 rounded-2xl border border-slate-100 bg-slate-50/60 p-5 sm:p-6 space-y-2">
@@ -287,6 +479,15 @@ const Page = () => {
           </main>
         </div>
       </div>
+
+      {/* Event Details Modal */}
+      {showEventModal && (
+        <EventDetailsModal
+          event={selectedEvent}
+          onClose={handleCloseModal}
+          onEventUpdated={handleEventUpdated}
+        />
+      )}
     </div>
   )
 }
