@@ -17,6 +17,9 @@ import UpcomingEvents from './pages/UpcomingEvents'
 import Members from './pages/Members'
 import Resources from './pages/Resources'
 import Settings from './pages/Settings'
+import Societies from './pages/Societies'
+import CreateSociety from './pages/CreateSociety'
+import SocietyDetail from './pages/SocietyDetail'
 const App = () => {
   const {IsLogin } = useAppContext();
   // console.log(IsLogin)
@@ -35,6 +38,10 @@ const App = () => {
         <Route path="/members" element={<Members/>}></Route>
         <Route path="/resources" element={<Resources/>}></Route>
         <Route path="/settings" element={<Settings/>}></Route>
+        {/* New Society Management Routes */}
+        <Route path="/societies" element={<Societies/>}></Route>
+        <Route path="/create-society" element={<CreateSociety/>}></Route>
+        <Route path="/societies/:id" element={<SocietyDetail/>}></Route>
       </Routes>
     </div>
 )}

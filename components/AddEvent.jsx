@@ -16,6 +16,28 @@ const AddEvent = ({ onEventAdded, societyId }) => {
     const [loading, setLoading] = useState(false)
     const [message, setMessage] = useState('')
     const [showForm, setShowForm] = useState(false)
+    const [availableSocieties, setAvailableSocieties] = useState([])
+    const [selectedSocietyId, setSelectedSocietyId] = useState(societyId || '')
+
+    // Fetch available societies when component mounts
+    React.useEffect(() => {
+        fetchSocieties()
+    }, [])
+
+    const fetchSocieties = async () => {
+        try {
+            const response = await axios.get('http://localhost:3000/societies')
+            if (response.data.success) {
+                setAvailableSocieties(response.data.societies)
+                // Auto-select first society if none selected
+                if (!selectedSocietyId && response.data.societies.length > 0) {
+                    setSelectedSocietyId(response.data.societies[0]._id)
+                }
+            }
+        } catch (error) {
+            console.error('Error fetching societies:', error)
+        }
+    }
 
     const handleChange = (e) => {
         setFormData({
@@ -30,9 +52,19 @@ const AddEvent = ({ onEventAdded, societyId }) => {
         setMessage('')
 
         try {
+            // Get current user from localStorage
+            const currentUser = JSON.parse(localStorage.getItem('user') || '{}');
+            
+            if (!currentUser._id) {
+                setMessage('Please login to create an event');
+                setLoading(false);
+                return;
+            }
+
             const response = await axios.post('http://localhost:3000/events', {
                 ...formData,
-                societyId: societyId || '507f1f77bcf86cd799439011' // fallback society ID
+                societyId: selectedSocietyId, // Use real society ID
+                organizerId: currentUser._id // Add required organizerId
             })
 
             if (response.data.success) {
@@ -110,6 +142,27 @@ const AddEvent = ({ onEventAdded, societyId }) => {
                         />
                     </div>
 
+                    <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">
+                            Society *
+                        </label>
+                        <select
+                            value={selectedSocietyId}
+                            onChange={(e) => setSelectedSocietyId(e.target.value)}
+                            required
+                            className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900"
+                        >
+                            <option value="">Select a society</option>
+                            {availableSocieties.map(society => (
+                                <option key={society._id} value={society._id}>
+                                    {society.name}
+                                </option>
+                            ))}
+                        </select>
+                    </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label className="block text-sm font-medium text-slate-700 mb-1">
                             Date & Time *

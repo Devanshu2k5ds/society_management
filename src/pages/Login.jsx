@@ -30,6 +30,22 @@ const Login = () => {
             setMessage(data.message);
             setResponse(data.success);
             console.log(data.success);
+            
+            // Store user data in localStorage after successful login/register
+            if (data.success) {
+                if (!isRegistering && data.user) {
+                    // Login: Store user data from response
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    setIsLogin(true);
+                    navigate("/home");
+                } else if (isRegistering) {
+                    // Register: Show success message and redirect to login
+                    setTimeout(() => {
+                        setIsRegistering(false);
+                        setMessage("Please login with your new account");
+                    }, 2000);
+                }
+            }
         }
         catch(error){
             setMessage(error.response?.data?.message || "An error occurred");

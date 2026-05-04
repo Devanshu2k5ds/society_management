@@ -49,6 +49,25 @@ const Navbar = () => {
         </NavLink>
 
         <NavLink 
+          to='/societies' 
+          className={({ isActive }) => 
+            `relative group text-gray-700 hover:text-blue-600 transition-colors
+             ${isActive ? 'text-blue-600' : ''}`
+          }
+        >
+          {({ isActive }) => (
+            <>
+              Societies
+              <span className={`
+                absolute left-0 bottom-0 h-0.5 bg-blue-600 
+                transition-all duration-300
+                ${isActive ? 'w-full' : 'w-0 group-hover:w-full'}
+              `}></span>
+            </>
+          )}
+        </NavLink>
+
+        <NavLink 
           to='/upcoming-events' 
           className={({ isActive }) => 
             `relative group text-gray-700 hover:text-blue-600 transition-colors
